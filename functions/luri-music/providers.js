@@ -242,6 +242,52 @@ async function currentManifest(config, credential) {
   return manifest;
 }
 
+// Provider access tokens live in instance memory and, encrypted, in this location's Cache API, so a
+// new Worker instance reuses a token another instance obtained instead of authenticating again.
+const ACCESS_CACHE_ORIGIN = 'https://zhiyin-provider-access.internal';
+const ACCESS_REUSE_MARGIN_MS = 15000;
+const accessCacheRequest = async (cacheKey) => new Request(`${ACCESS_CACHE_ORIGIN}/${[...new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(cacheKey)))].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`);
+const usableAccess = (access) => access?.expiresAt > Date.now() + ACCESS_REUSE_MARGIN_MS ? access : null;
+
+async function sharedAccess(cacheKey, env) {
+  const cache = globalThis.caches?.default;
+  if (!cache || !env?.PROVIDER_CREDENTIAL_KEY) return null;
+  try {
+    const hit = await cache.match(await accessCacheRequest(cacheKey));
+    if (!hit) return null;
+    const stored = await hit.json();
+    return usableAccess(await decryptCredential({ credential_ciphertext: stored.ciphertext, credential_iv: stored.iv }, env));
+  } catch { return null; }
+}
+
+async function rememberAccess(cacheKey, access, env) {
+  providerAccessCache.set(cacheKey, access);
+  const cache = globalThis.caches?.default;
+  const seconds = Math.floor((access.expiresAt - Date.now() - ACCESS_REUSE_MARGIN_MS) / 1000);
+  if (!cache || !env?.PROVIDER_CREDENTIAL_KEY || seconds <= 0) return;
+  try {
+    const encrypted = await encryptCredential(access, env);
+    await cache.put(await accessCacheRequest(cacheKey), new Response(JSON.stringify(encrypted), { headers: { 'content-type': 'application/json', 'cache-control': `private, max-age=${seconds}` } }));
+  } catch { /* Memory still holds the token for this instance. */ }
+}
+
+async function forgetAccess(cacheKey) {
+  providerAccessCache.delete(cacheKey);
+  try { await globalThis.caches?.default?.delete(await accessCacheRequest(cacheKey)); } catch { /* Nothing cached here. */ }
+}
+
+// Authenticates with the discovery document saved with the connection; only when that fails for
+// a reason other than the credential itself is the document read again, in case it moved.
+async function authenticateSavedConnection(credential, user) {
+  const saved = credential.manifest?.endpoints?.authenticate ? credential.manifest : null;
+  if (saved) {
+    try { return { manifest: saved, authorization: await authenticateConnection(credential.connection, saved, user) }; }
+    catch (error) { if ([401, 403, 409].includes(error.status)) throw error; }
+  }
+  const discovered = await discoverConnection(credential.connection);
+  return { manifest: discovered.manifest, authorization: await authenticateConnection(discovered.connection, discovered.manifest, user) };
+}
+
 async function proxyProviderRequest(config, credential, user, kind, params = {}, env = null) {
   if (!PROVIDER_CAPABILITIES.has(kind)) {
     const failure = new Error('不支持的 Provider 请求类型');
@@ -253,21 +299,25 @@ async function proxyProviderRequest(config, credential, user, kind, params = {},
   let headers = { accept: 'application/json' };
   const authType = config.auth_type || 'none';
   const cacheKey = `${user.id}:${config.id}:${config.updated_at}`;
-  const cachedAccess = providerAccessCache.get(cacheKey);
-  const reusableAccess = cachedAccess?.expiresAt > Date.now() + 15000 ? cachedAccess : null;
+  const needsToken = authType === 'connection' || authType === 'activation_code';
+  let reusableAccess = needsToken ? usableAccess(providerAccessCache.get(cacheKey)) : null;
+  if (needsToken && !reusableAccess) {
+    reusableAccess = await sharedAccess(cacheKey, env);
+    if (reusableAccess) providerAccessCache.set(cacheKey, reusableAccess);
+  }
 
   if (authType === 'connection') {
     if (reusableAccess) {
       ({ manifest, headers } = reusableAccess);
     } else {
-      const discovered = await discoverConnection(credential.connection);
-      const authorization = await authenticateConnection(discovered.connection, discovered.manifest, user);
-      manifest = discovered.manifest;
+      const authenticated = await authenticateSavedConnection(credential, user);
+      const { authorization } = authenticated;
+      manifest = authenticated.manifest;
       // Each authentication reports when the service ends; store it only when it changed.
       const expiresAt = authorization.account?.expiresAt || null;
       if (env && expiresAt && expiresAt !== config.cached_expires_at) await env.LURI_MUSIC_DB.prepare('UPDATE luri_music_provider_configs SET cached_status=?,cached_expires_at=?,last_synced_at=? WHERE id=?').bind(authorization.account.status || 'active', expiresAt, now(), config.id).run().catch(() => {});
       headers = { accept: 'application/json', authorization: `Bearer ${authorization.accessToken}` };
-      providerAccessCache.set(cacheKey, { manifest, headers, expiresAt: Date.now() + authorization.expiresIn * 1000 });
+      await rememberAccess(cacheKey, { manifest, headers, expiresAt: Date.now() + authorization.expiresIn * 1000 }, env);
     }
   } else if (authType === 'activation_code') {
     if (reusableAccess) {
@@ -287,7 +337,7 @@ async function proxyProviderRequest(config, credential, user, kind, params = {},
         throw failure;
       }
       headers = accessHeaders(authType, credential, refreshed.accessToken);
-      providerAccessCache.set(cacheKey, { headers, expiresAt: Date.now() + Math.max(30, Number(refreshed.expiresIn) || 900) * 1000 });
+      await rememberAccess(cacheKey, { headers, expiresAt: Date.now() + Math.max(30, Number(refreshed.expiresIn) || 900) * 1000 }, env);
     }
   } else if (authType === 'api_key') {
     headers = accessHeaders(authType, credential, credential.apiKey);
@@ -326,7 +376,7 @@ async function proxyProviderRequest(config, credential, user, kind, params = {},
   try {
     await providerResponseError(response, `Provider ${PROVIDER_CAPABILITY_LABELS[kind]}请求失败`);
   } catch (error) {
-    if (error.status === 401 || error.status === 403) providerAccessCache.delete(cacheKey);
+    if (error.status === 401 || error.status === 403) await forgetAccess(cacheKey);
     throw error;
   }
   const responseHeaders = new Headers({ 'content-type': response.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' });
