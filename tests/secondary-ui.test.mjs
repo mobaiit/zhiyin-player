@@ -97,5 +97,10 @@ test('the site can be installed as an app named 知音, so system media controls
   assert.equal(manifest.short_name, '知音');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.display, 'standalone');
-  assert.ok(manifest.icons.some((icon) => icon.sizes === '512x512' && icon.src === '/zhiyin-logo.png'), 'An icon of at least 144 px is required to install');
+  // Chrome shows its install button only with both a 192 px and a 512 px icon.
+  for (const size of ['192x192', '512x512']) assert.ok(manifest.icons.some((icon) => icon.sizes === size), size);
+  for (const icon of manifest.icons) {
+    const png = await readFile(new URL('../public' + icon.src, import.meta.url));
+    assert.equal(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), icon.sizes, icon.src + ' matches its declared size');
+  }
 });

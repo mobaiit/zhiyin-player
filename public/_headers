@@ -9,3 +9,6 @@
 
 /manifest.webmanifest
   Cache-Control: public, max-age=3600
+
+/zhiyin-icon-192.png
+  Cache-Control: public, max-age=86400
