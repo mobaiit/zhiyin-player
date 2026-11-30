@@ -394,7 +394,9 @@ test('the random card carries the recently discovered songs, and featured playli
 
 test('library sub-pages offer a way back to 音乐库 on phones', () => {
   assert.match(music, /\['likes', 'history', 'local'\]\.includes\(listView\) && <div className="music-app-toolbar music-app-library-back">[\s\S]*?navigate\('\/playlists'\)[\s\S]*?返回音乐库/);
-  assert.match(layout, /\.music-app-library-back \{ display: none; \}[\s\S]*?@media \(max-width: 700px\) \{\s*\.music-app-library-back \{\s*display: flex;/);
+  // Desktop hides only the back button, so the toolbar still carries batch download, and hides
+  // the whole toolbar when back is all it holds.
+  assert.match(layout, /@media \(min-width: 701px\) \{\s*\.music-app-library-back > \.music-app-back-button \{ display: none; \}\s*\.music-app-library-back:not\(:has\(> :not\(\.music-app-back-button\)\)\) \{ display: none; \}\s*\}\s*@media \(max-width: 700px\) \{\s*\.music-app-library-back \{\s*display: flex;/);
 });
 
 test('full-screen player colours follow the site theme in both styles', () => {
