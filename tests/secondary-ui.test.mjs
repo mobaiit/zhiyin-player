@@ -88,3 +88,14 @@ test('secondary pages reuse the stage while preserving admin search and mobile c
   assert.match(admin, /createPortal\([\s\S]*document\.querySelector\('\.admin-page'\)/);
   assert.match(theme, /\.user-table \{\s*overflow-x: auto !important/);
 });
+
+test('the site can be installed as an app named 知音, so system media controls name it', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
+  const manifest = JSON.parse(await readFile(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.equal(manifest.name, '知音');
+  assert.equal(manifest.short_name, '知音');
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.icons.some((icon) => icon.sizes === '512x512' && icon.src === '/zhiyin-logo.png'), 'An icon of at least 144 px is required to install');
+});

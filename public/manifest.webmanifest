@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "知音",
+  "short_name": "知音",
+  "description": "知音 — 自由连接 Music Provider 的独立网页音乐播放器。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1013",
+  "theme_color": "#0f1013",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "/zhiyin-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/zhiyin-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

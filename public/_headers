@@ -6,3 +6,6 @@
 
 /icons.svg
   Cache-Control: public, max-age=86400
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=3600
