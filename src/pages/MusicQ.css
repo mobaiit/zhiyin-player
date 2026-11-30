@@ -1143,8 +1143,12 @@ html[data-theme="glass"] :is(
   html[data-theme="glass"] .music-page.music-app-shell .music-artwork-backdrop { display: block !important; }
 }
 
-/* Library sub-pages on phones: the sidebar is gone, so offer the way back to 音乐库. */
-.music-app-library-back { display: none; }
+/* Library sub-pages: the way back to 音乐库 is for phones, where the sidebar is gone. On desktop the
+   toolbar shows only for its other tools (batch download), and hides when back is all it holds. */
+@media (min-width: 701px) {
+  .music-app-library-back > .music-app-back-button { display: none; }
+  .music-app-library-back:not(:has(> :not(.music-app-back-button))) { display: none; }
+}
 
 @media (max-width: 700px) {
   .music-app-library-back {
@@ -1372,3 +1376,40 @@ html[data-theme] .lm-provider-modal .lm-provider-list { background: var(--zy-the
 @media (max-width: 390px) {
   html[data-theme] .music-app-shell:not(.view-random):not(.view-playlists):not(.view-settings) .music-app-page > .music-app-toolbar { margin-inline: -12px; padding-inline: 12px; }
 }
+
+/* Batch download and the download list: a wider dialog whose list scrolls between a fixed header and footer. */
+.music-app-modal.music-app-download-modal > section { display: flex; width: min(560px, 100%); max-height: min(720px, 88vh); flex-direction: column; overflow: hidden; }
+.music-app-modal.music-app-download-modal section > .music-app-download-tabs { display: flex; gap: 6px; padding: 12px 20px 0; }
+.music-app-download-tabs > button { min-height: 34px; padding: 0 14px; border: 1px solid var(--app-line); border-radius: 999px; color: var(--color-text-muted); background: transparent; font-size: 13px; }
+.music-app-download-tabs > button.active { border-color: transparent; color: var(--app-accent-ink, #fff); background: var(--app-accent); font-weight: 600; }
+.music-app-modal.music-app-download-modal section > .music-app-download-bar { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--app-line); }
+.music-app-modal.music-app-download-modal section > .music-app-download-bar > button { display: inline-flex; min-height: 34px; padding: 0 14px; border: 1px solid var(--app-line); border-radius: 999px; background: transparent; font-size: 13px; }
+.music-app-download-bar > span { color: var(--color-text-muted); font-size: 13px; }
+.music-app-modal.music-app-download-modal section > .music-app-download-list { display: grid; min-height: 160px; flex: 1 1 auto; align-content: start; gap: 4px; padding: 10px 12px; overflow-y: auto; }
+.music-app-download-item { display: flex; align-items: center; min-height: 56px; gap: 10px; padding: 0 8px; border-radius: 12px; }
+.music-app-download-item:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+.music-app-modal section .music-app-download-pick { display: grid; min-width: 0; min-height: 52px; flex: 1 1 auto; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 12px; padding: 0; border: 0; color: inherit; background: transparent; text-align: left; }
+.music-app-download-pick:disabled { cursor: default; opacity: .6; }
+.music-app-download-pick > i { display: grid; width: 22px; height: 22px; place-items: center; border: 1.5px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 6px; color: var(--app-accent-ink, #fff); font-size: .72rem; font-style: normal; }
+.music-app-download-pick.is-selected > i { border-color: var(--app-accent); background: var(--app-accent); }
+.music-app-download-pick > span,
+.music-app-download-song { display: grid; min-width: 0; flex: 1 1 auto; gap: 3px; }
+.music-app-download-pick b,
+.music-app-download-song b { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.music-app-modal section .music-app-download-item small { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.music-app-download-status { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; color: var(--color-text-muted); background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; font-style: normal; white-space: nowrap; }
+.music-app-download-status.is-active { color: var(--app-accent); background: color-mix(in srgb, var(--app-accent) 12%, transparent); }
+.music-app-download-status.is-done { color: #2f8f5b; background: color-mix(in srgb, #2f8f5b 12%, transparent); }
+.music-app-download-status.is-failed { color: #d9822b; background: color-mix(in srgb, #d9822b 12%, transparent); }
+.music-app-download-status .music-spinner { width: 12px; height: 12px; }
+.music-app-modal section .music-app-download-copy { flex: 0 0 auto; min-height: 32px; padding: 0 12px; border: 1px solid var(--app-line); border-radius: 999px; color: inherit; background: transparent; font-size: 12px; white-space: nowrap; }
+.music-app-modal section .music-app-download-copy:hover { border-color: color-mix(in srgb, var(--app-accent) 45%, var(--app-line)); color: var(--app-accent); }
+.music-app-download-modal footer { display: flex !important; justify-content: flex-end; }
+.music-app-download-modal footer > button { min-height: 44px; padding: 0 22px; }
+@media (max-width: 700px) {
+  .music-app-modal.music-app-download-modal > section { width: 100%; max-height: 88vh; border-radius: 20px 20px 0 0; }
+  .music-app-download-modal footer > button { flex: 1 1 auto; }
+}
+/* The modal's generic rule mutes every span; song titles in the download dialog stay full colour. */
+.music-app-modal section .music-app-download-pick > span,
+.music-app-modal section .music-app-download-song { color: var(--color-text); font-size: inherit; }
