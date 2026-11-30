@@ -231,13 +231,26 @@ const PROVIDER_CAPABILITY_LABELS = {
   artwork: '封面',
 };
 
+// The live discovery document of a connection, or the saved one when it cannot be read or now
+// names a different Provider.
+async function rediscoverConnection(config, credential) {
+  try {
+    const { manifest } = await discoverConnection(credential.connection);
+    if (String(manifest.provider.id) !== String(config.provider_id)) throw new Error('Provider identity changed');
+    return { manifest };
+  } catch (error) {
+    console.warn('Provider discovery refresh failed; using the stored manifest', error?.message || error);
+    return { manifest: credential.manifest };
+  }
+}
 // Current manifests by Provider config, so a missing capability costs at most one discovery per ten minutes.
 const currentManifestCache = new Map();
 async function currentManifest(config, credential) {
   const key = `${config.id}:${config.updated_at}`;
   const cached = currentManifestCache.get(key);
   if (cached?.expiresAt > Date.now()) return cached.manifest;
-  const { manifest } = await refreshManifest(config, credential);
+  // A connection is discovered the MPP 1.0 way; the legacy check below would reject its document.
+  const { manifest } = config.auth_type === 'connection' ? await rediscoverConnection(config, credential) : await refreshManifest(config, credential);
   currentManifestCache.set(key, { manifest, expiresAt: Date.now() + 10 * 60 * 1000 });
   return manifest;
 }
