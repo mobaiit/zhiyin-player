@@ -103,9 +103,11 @@ test('song rows always offer favourite, add to playlist, play and download', () 
   assert.doesNotMatch(actions, /copySongInfo|songInfoText/, 'The song list itself never changes on failure');
   assert.match(music, /function showToast\(message, type = 'error'\) \{ setToast\(\{ title: \{ warning: '需要处理', info: '提示', success: '已完成' \}\[type\] \|\| '播放服务异常'/, 'A success never reads as a playback failure');
   for (const toolbar of ['chartData.tracks, `charts:', 'featuredTracks, `featured:', 'results, `search:']) assert.ok(music.includes(`playAll(${toolbar}`), toolbar);
-  assert.equal((music.match(/\{!selectingSongs && batchDownloadTool\}/g) || []).length, 3, 'Search, charts and featured playlists offer batch download');
+  assert.equal((music.match(/\{!selectingSongs && batchDownloadTool\}/g) || []).length, 4, 'Search, charts, featured playlists, favourites and history offer batch download');
   assert.match(music, /<span>返回首页<\/span><\/button>\{batchDownloadTool\}/, 'Recently discovered songs too');
-  assert.match(music, /\{listView !== 'local' && batchDownloadTool\}/, 'Favourites and history, but not local files');
+  assert.match(music, /\{listView !== 'local' && <>\{!selectingSongs && <button className="music-app-primary" type="button" disabled=\{!visibleTracks\.length\} onClick=\{\(\) => playAll\(visibleTracks, listView\)\}>播放全部<\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/>\}/, 'Favourites and history offer play all, batch download and add to my playlists; local files do not');
+  assert.match(music, /const selecting = \(\['search', 'featured', 'likes', 'history'\]\.includes\(listView\) \|\| isChartView\) && selectingSongs;/);
+  assert.match(music, /listView === 'likes' \? likedTracks : listView === 'history' \? library\.history : results;/, 'Their own songs are the ones chosen');
   assert.match(music, /playAll\(selectedPlaylist\.tracks, `playlist:\$\{selectedPlaylist\.id\}`\)\}>播放全部<\/button>\{batchDownloadTool\}/, 'My playlists');
   const helpers = music.slice(music.indexOf('const AUDIO_EXTENSIONS = '), music.indexOf('function DownloadButton('));
   const { audioExtension, downloadFileName, songInfoText } = new Function(`${helpers}; return { audioExtension, downloadFileName, songInfoText };`)();
@@ -392,6 +394,11 @@ test('the random card carries the recently discovered songs, and featured playli
   assert.match(layout, /\.music-app-featured-cards > button:nth-child\(n \+ 9\) \{ display: grid; \}/, 'Phones show every loaded playlist');
 });
 
+test('list toolbars keep back on the left and the actions on the right', () => {
+  assert.match(layout, /\.music-app-toolbar > \.music-app-back-button \+ \* \{ margin-left: auto; \}/);
+  assert.match(layout, /\.music-app-chart-toolbar > \.music-app-chart-toolbar__actions \{ justify-content: flex-end; \}/);
+});
+
 test('library sub-pages offer a way back to 音乐库 on phones', () => {
   assert.match(music, /\['likes', 'history', 'local'\]\.includes\(listView\) && <div className="music-app-toolbar music-app-library-back">[\s\S]*?navigate\('\/playlists'\)[\s\S]*?返回音乐库/);
   // Desktop hides only the back button, so the toolbar still carries batch download, and hides
@@ -428,9 +435,9 @@ test('random play gives each song a fixed time to start and refreshes it only on
 
 test('search, charts and a featured playlist share back, play all and an icon to add to my playlists', () => {
   assert.match(music, /const WHOLE_LIST_SELECTION_LIMIT = 200;/);
-  assert.match(music, /const choosesWholeList = listView === 'featured' \|\| isChartView;/);
+  assert.match(music, /const choosesWholeList = \['featured', 'likes', 'history'\]\.includes\(listView\) \|\| isChartView;/);
   assert.match(music, /setSelectedSongIds\(choosesWholeList \? selectionTracks\.slice\(0, selectionLimit\)\.map\(\(track\) => track\.songId\) : \[\]\)/, 'A featured playlist or chart starts with every song chosen, search with none');
-  assert.match(music, /const selecting = \(\['search', 'featured'\]\.includes\(listView\) \|\| isChartView\) && selectingSongs;/);
+  assert.match(music, /const selecting = \(\['search', 'featured', 'likes', 'history'\]\.includes\(listView\) \|\| isChartView\) && selectingSongs;/);
   assert.match(music, /aria-label="加入我的歌单" title="加入我的歌单"><MusicIcon name="playlist" \/><\/button>/, 'The entry is an icon');
   assert.doesNotMatch(music, /选择歌曲加入歌单|选择前 \{/, 'No text buttons remain');
   assert.match(music, /useEffect\(\(\) => \{ setSelectingSongs\(false\); setSelectedSongIds\(\[\]\); \}, \[selectionScope\]\);/, 'Leaving the list ends the choice');

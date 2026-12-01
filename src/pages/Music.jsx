@@ -1403,7 +1403,7 @@ export default function Music({ forceMusicPage = false, providerClient = null, p
     const snapshots = canonicalTracks(selectedSongs).slice(0, selectionLimit); if (!snapshots.length) return;
     const chartName = isChartView ? `${FEATURED_PLATFORMS.find(([value]) => value === chartPlatform)?.[1] || ''}${CHART_TYPES.find((chart) => chart.value === chartType)?.label || ''}` : '';
     const listName = listView === 'featured' ? featuredDetail?.name || '' : chartName;
-    setDialogBatchSource(listView === 'featured' && listName ? `歌单：${listName}` : chartName ? `榜单：${chartName}` : `搜索：${activeSearchRef.current || query}`);
+    setDialogBatchSource(listView === 'featured' && listName ? `歌单：${listName}` : chartName ? `榜单：${chartName}` : listView === 'likes' ? '来自：我的喜欢' : listView === 'history' ? '来自：播放历史' : `搜索：${activeSearchRef.current || query}`);
     // A featured playlist or a chart suggests its own name for a new playlist.
     setDialogTrackState(null); setDialogBatch(snapshots); setPlaylistSelection([]); setNewPlaylistName(safeName(listName, '')); setLibraryDialog('add');
   };
@@ -1546,8 +1546,8 @@ export default function Music({ forceMusicPage = false, providerClient = null, p
     return () => controller.abort();
   }, [featuredKey, musicRequest]);
   const featuredTracks = featuredDetail?.key === featuredKey ? featuredDetail.tracks : [];
-  const choosesWholeList = listView === 'featured' || isChartView;
-  const selectionTracks = listView === 'featured' ? featuredTracks : isChartView ? chartData.tracks : results;
+  const choosesWholeList = ['featured', 'likes', 'history'].includes(listView) || isChartView;
+  const selectionTracks = listView === 'featured' ? featuredTracks : isChartView ? chartData.tracks : listView === 'likes' ? likedTracks : listView === 'history' ? library.history : results;
   const selectionLimit = choosesWholeList ? WHOLE_LIST_SELECTION_LIMIT : SEARCH_SELECTION_LIMIT;
   const selectedSongs = selectionTracks.filter((track) => selectedSongIds.includes(track.songId));
   const allSongsChosen = selectedSongs.length > 0 && selectedSongs.length >= Math.min(selectionLimit, selectionTracks.length);
@@ -1706,7 +1706,7 @@ export default function Music({ forceMusicPage = false, providerClient = null, p
   const service = user && activeProvider ? serviceStatus(activeProvider.expiresAt) : null;
   const serviceReminder = service && service.tone !== 'normal' ? service : null;
   const avatarInitial = user ? Array.from(user.name || '?')[0] : '访';
-  const selecting = (['search', 'featured'].includes(listView) || isChartView) && selectingSongs;
+  const selecting = (['search', 'featured', 'likes', 'history'].includes(listView) || isChartView) && selectingSongs;
   // The same icon buttons choose songs from search results and from a featured playlist.
   // Every song list offers batch download beside play all.
   const batchDownloadTool = <button className="music-app-quiet music-app-icon-tool" type="button" disabled={!visibleTracks.some((track) => track.sourceType !== 'local' && track.binding)} onClick={() => openBatchDownload(viewTitle, visibleTracks)} aria-label="批量下载" title="批量下载"><MusicIcon name="download" /></button>;
@@ -1763,7 +1763,7 @@ export default function Music({ forceMusicPage = false, providerClient = null, p
           {listView === 'featured' && <div className="music-app-toolbar music-app-featured-toolbar"><button className="music-app-quiet music-app-back-button" type="button" onClick={() => navigate('/')}><MusicIcon name="back" /><span>返回发现</span></button>{!selectingSongs && <button className="music-app-primary" type="button" disabled={!featuredTracks.length} onClick={() => playAll(featuredTracks, `featured:${featuredKey}`)}>播放全部</button>}{!selectingSongs && batchDownloadTool}{songSelectionTools}</div>}
           {listView === 'discover' && <div className="music-app-toolbar music-app-library-back"><button className="music-app-quiet music-app-back-button" type="button" onClick={() => navigate('/')}><MusicIcon name="back" /><span>返回首页</span></button>{batchDownloadTool}</div>}
           {listView === 'search' && <div className="music-app-toolbar music-app-search-toolbar"><button className="music-app-quiet music-app-back-button" type="button" onClick={leaveSearch}><MusicIcon name="back" /><span>返回</span></button>{results.length > 0 && <>{!selectingSongs && <button className="music-app-primary" type="button" onClick={() => playAll(results, `search:${activeSearchRef.current}`)}>播放全部</button>}{!selectingSongs && batchDownloadTool}{songSelectionTools}</>}</div>}
-          {['likes', 'history', 'local'].includes(listView) && <div className="music-app-toolbar music-app-library-back"><button className="music-app-quiet music-app-back-button" type="button" onClick={() => navigate('/playlists')}><MusicIcon name="back" /><span>返回音乐库</span></button>{listView !== 'local' && batchDownloadTool}</div>}
+          {['likes', 'history', 'local'].includes(listView) && <div className="music-app-toolbar music-app-library-back"><button className="music-app-quiet music-app-back-button" type="button" onClick={() => navigate('/playlists')}><MusicIcon name="back" /><span>返回音乐库</span></button>{listView !== 'local' && <>{!selectingSongs && <button className="music-app-primary" type="button" disabled={!visibleTracks.length} onClick={() => playAll(visibleTracks, listView)}>播放全部</button>}{!selectingSongs && batchDownloadTool}{songSelectionTools}</>}</div>}
           {listView === 'playlist' && selectedPlaylist && <div className="music-app-toolbar music-app-playlist-toolbar"><button className="music-app-quiet music-app-back-button" type="button" onClick={() => navigate('/playlists')}><MusicIcon name="back" /><span>返回音乐库</span></button><button className="music-app-primary" type="button" disabled={!selectedPlaylist.tracks.length} onClick={() => playAll(selectedPlaylist.tracks, `playlist:${selectedPlaylist.id}`)}>播放全部</button>{batchDownloadTool}<button className="music-app-quiet" type="button" onClick={() => renamePlaylist(selectedPlaylist)}>重命名</button><button className="music-app-quiet danger" type="button" onClick={() => deletePlaylist(selectedPlaylist)}>删除</button></div>}
           {listView === 'local' && <div className="music-app-local-note"><div><b>播放此设备上的音乐</b><span>桌面端可选择整个文件夹；Android 建议选择一个或多个音频文件。不会上传、缓存或跨设备同步。</span></div><button className="music-app-primary" type="button" onClick={() => localFilesRef.current?.click()}>选择歌曲</button><button className="music-app-quiet music-app-folder-button" type="button" onClick={() => localFolderRef.current?.click()}>选择文件夹</button></div>}
           {listView === 'settings' && <div className="music-app-settings"><div className="music-app-settings__column">

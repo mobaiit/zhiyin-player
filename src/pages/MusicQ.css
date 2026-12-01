@@ -1413,3 +1413,8 @@ html[data-theme] .lm-provider-modal .lm-provider-list { background: var(--zy-the
 /* The modal's generic rule mutes every span; song titles in the download dialog stay full colour. */
 .music-app-modal section .music-app-download-pick > span,
 .music-app-modal section .music-app-download-song { color: var(--color-text); font-size: inherit; }
+
+/* List toolbars: back stays on the left, the actions (play all, download, add to playlists) sit on
+   the right. A chart has no back button, so its actions row is right aligned the same way. */
+.music-app-toolbar > .music-app-back-button + * { margin-left: auto; }
+.music-app-chart-toolbar > .music-app-chart-toolbar__actions { justify-content: flex-end; }
