@@ -1418,3 +1418,21 @@ html[data-theme] .lm-provider-modal .lm-provider-list { background: var(--zy-the
    the right. A chart has no back button, so its actions row is right aligned the same way. */
 .music-app-toolbar > .music-app-back-button + * { margin-left: auto; }
 .music-app-chart-toolbar > .music-app-chart-toolbar__actions { justify-content: flex-end; }
+
+/* An unchecked box: its text colour is white for the tick, so the border takes the page text colour
+   instead of currentColor, which left it white on white. Same for the add-to-playlist dialog. */
+.music-app-download-pick > i,
+.music-app-modal__playlist-list > button > i { border: 1.5px solid color-mix(in srgb, var(--color-text) 38%, transparent); background: var(--app-panel-strong, transparent); }
+.music-app-download-pick.is-selected > i,
+.music-app-modal__playlist-list > button.is-selected > i { border-color: var(--app-accent); background: var(--app-accent); }
+
+/* Play all, batch download and save as playlist: an icon and a word. Phones keep the word for
+   play all and show the other two as icons, so the toolbar fits without scrolling. */
+.music-app-toolbar .music-app-primary .music-icon,
+.music-app-toolbar .music-app-text-tool .music-icon { width: 17px; height: 17px; }
+.music-app-shell .music-app-toolbar .music-app-text-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; }
+.music-app-text-tool:disabled { opacity: .45; cursor: default; }
+@media (max-width: 700px) {
+  .music-app-shell .music-app-toolbar .music-app-text-tool { width: 44px; min-width: 44px; padding: 0; }
+  .music-app-toolbar .music-app-text-tool > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

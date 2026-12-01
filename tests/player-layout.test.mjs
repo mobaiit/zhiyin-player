@@ -105,10 +105,10 @@ test('song rows always offer favourite, add to playlist, play and download', () 
   for (const toolbar of ['chartData.tracks, `charts:', 'featuredTracks, `featured:', 'results, `search:']) assert.ok(music.includes(`playAll(${toolbar}`), toolbar);
   assert.equal((music.match(/\{!selectingSongs && batchDownloadTool\}/g) || []).length, 4, 'Search, charts, featured playlists, favourites and history offer batch download');
   assert.match(music, /<span>返回首页<\/span><\/button>\{batchDownloadTool\}/, 'Recently discovered songs too');
-  assert.match(music, /\{listView !== 'local' && <>\{!selectingSongs && <button className="music-app-primary" type="button" disabled=\{!visibleTracks\.length\} onClick=\{\(\) => playAll\(visibleTracks, listView\)\}>播放全部<\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/>\}/, 'Favourites and history offer play all, batch download and add to my playlists; local files do not');
+  assert.match(music, /\{listView !== 'local' && <>\{!selectingSongs && <button className="music-app-primary" type="button" disabled=\{!visibleTracks\.length\} onClick=\{\(\) => playAll\(visibleTracks, listView\)\}><MusicIcon name="play" \/><span>播放全部<\/span><\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/>\}/, 'Favourites and history offer play all, batch download and add to my playlists; local files do not');
   assert.match(music, /const selecting = \(\['search', 'featured', 'likes', 'history'\]\.includes\(listView\) \|\| isChartView\) && selectingSongs;/);
   assert.match(music, /listView === 'likes' \? likedTracks : listView === 'history' \? library\.history : results;/, 'Their own songs are the ones chosen');
-  assert.match(music, /playAll\(selectedPlaylist\.tracks, `playlist:\$\{selectedPlaylist\.id\}`\)\}>播放全部<\/button>\{batchDownloadTool\}/, 'My playlists');
+  assert.match(music, /playAll\(selectedPlaylist\.tracks, `playlist:\$\{selectedPlaylist\.id\}`\)\}><MusicIcon name="play" \/><span>播放全部<\/span><\/button>\{batchDownloadTool\}/, 'My playlists');
   const helpers = music.slice(music.indexOf('const AUDIO_EXTENSIONS = '), music.indexOf('function DownloadButton('));
   const { audioExtension, downloadFileName, songInfoText } = new Function(`${helpers}; return { audioExtension, downloadFileName, songInfoText };`)();
   assert.equal(songInfoText({ title: '江南', artist: '林俊杰', album: '第二天堂' }, 'https://m701.music.126.net/a.mp3'), '歌曲：江南\n歌手：林俊杰\n专辑：第二天堂\n播放地址：https://m701.music.126.net/a.mp3');
@@ -251,7 +251,7 @@ test('list pages keep their toolbar at the top, and the phone platform switch st
 test('list playback: shuffle starts at the chosen song, failures stop after a run, the next address loads early', () => {
   assert.match(music, /if \(playbackMode === 'shuffle'\) resetShufflePlayback\(queue, track\.songId\);\s*setSwitchDirection\('next'\); selectTrack\(track\.songId, queue\);/, 'A chosen song opens a fresh shuffle order');
   assert.match(music, /const first = playbackMode === 'shuffle' \? list\[Math\.floor\(Math\.random\(\) \* list\.length\)\] : list\[0\];/, 'Play all in shuffle starts anywhere');
-  assert.match(music, /onClick=\{\(\) => playAll\(selectedPlaylist\.tracks, `playlist:\$\{selectedPlaylist\.id\}`\)\}>播放全部<\/button>/, 'Playlist play all marks its list');
+  assert.match(music, /onClick=\{\(\) => playAll\(selectedPlaylist\.tracks, `playlist:\$\{selectedPlaylist\.id\}`\)\}><MusicIcon name="play" \/><span>播放全部<\/span><\/button>/, 'Playlist play all marks its list');
   assert.match(music, /const LIST_FAILURE_LIMIT = 8;/);
   assert.match(music, /if \(failed >= LIST_FAILURE_LIMIT\) \{[^}]*setPlaybackState\('error'\);/, 'A run of failures stops the list');
   assert.match(music, /if \(playbackMode === 'shuffle'\) \{\s*const state = syncShufflePlayback\(queue\);[\s\S]*?state\.index \+= 1;/, 'Skipping a failed song follows the shuffle order');
@@ -438,17 +438,18 @@ test('search, charts and a featured playlist share back, play all and an icon to
   assert.match(music, /const choosesWholeList = \['featured', 'likes', 'history'\]\.includes\(listView\) \|\| isChartView;/);
   assert.match(music, /setSelectedSongIds\(choosesWholeList \? selectionTracks\.slice\(0, selectionLimit\)\.map\(\(track\) => track\.songId\) : \[\]\)/, 'A featured playlist or chart starts with every song chosen, search with none');
   assert.match(music, /const selecting = \(\['search', 'featured', 'likes', 'history'\]\.includes\(listView\) \|\| isChartView\) && selectingSongs;/);
-  assert.match(music, /aria-label="加入我的歌单" title="加入我的歌单"><MusicIcon name="playlist" \/><\/button>/, 'The entry is an icon');
+  assert.match(music, /<button className="music-app-quiet music-app-text-tool" type="button" disabled=\{!selectionTracks\.length\} onClick=\{startSongSelection\}><MusicIcon name="playlist" \/><span>存为歌单<\/span><\/button>/, 'The entry is an icon and 存为歌单');
+  assert.match(music, /onClick=\{\(\) => openBatchDownload\(viewTitle, visibleTracks\)\}><MusicIcon name="download" \/><span>批量下载<\/span><\/button>/, 'Batch download is an icon and a word');
   assert.doesNotMatch(music, /选择歌曲加入歌单|选择前 \{/, 'No text buttons remain');
   assert.match(music, /useEffect\(\(\) => \{ setSelectingSongs\(false\); setSelectedSongIds\(\[\]\); \}, \[selectionScope\]\);/, 'Leaving the list ends the choice');
   // Search: back to where search opened, play all, add.
-  assert.match(music, /<div className="music-app-toolbar music-app-search-toolbar"><button className="music-app-quiet music-app-back-button" type="button" onClick=\{leaveSearch\}><MusicIcon name="back" \/><span>返回<\/span><\/button>\{results\.length > 0 && <>\{!selectingSongs && <button className="music-app-primary" type="button" onClick=\{\(\) => playAll\(results, `search:\$\{activeSearchRef\.current\}`\)\}>播放全部<\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/>\}<\/div>/);
+  assert.match(music, /<div className="music-app-toolbar music-app-search-toolbar"><button className="music-app-quiet music-app-back-button" type="button" onClick=\{leaveSearch\}><MusicIcon name="back" \/><span>返回<\/span><\/button>\{results\.length > 0 && <>\{!selectingSongs && <button className="music-app-primary" type="button" onClick=\{\(\) => playAll\(results, `search:\$\{activeSearchRef\.current\}`\)\}><MusicIcon name="play" \/><span>播放全部<\/span><\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/>\}<\/div>/);
   assert.match(music, /const leaveSearch = \(\) => \{ const \{ path, view \} = searchOriginRef\.current; if \(path !== routePath\) navigate\(path\); else setListView\(view\); \};/);
   // Charts: no back; actions on the first row, platform, chart type and refresh on the second.
-  assert.match(music, /<div className="music-app-toolbar music-app-chart-toolbar"><div className="music-app-chart-toolbar__actions">\{!selectingSongs && <button className="music-app-primary" type="button" disabled=\{!chartData\.tracks\.length\} onClick=\{\(\) => playAll\(chartData\.tracks, `charts:\$\{listView\}:\$\{chartType\}`\)\}>播放全部<\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/div><div className="music-app-chart-toolbar__filters">/);
+  assert.match(music, /<div className="music-app-toolbar music-app-chart-toolbar"><div className="music-app-chart-toolbar__actions">\{!selectingSongs && <button className="music-app-primary" type="button" disabled=\{!chartData\.tracks\.length\} onClick=\{\(\) => playAll\(chartData\.tracks, `charts:\$\{listView\}:\$\{chartType\}`\)\}><MusicIcon name="play" \/><span>播放全部<\/span><\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/div><div className="music-app-chart-toolbar__filters">/);
   assert.match(music, /aria-label="刷新榜单" title="刷新榜单"><MusicIcon name="refresh" \/><\/button><\/div><\/div>\}/, 'Refresh is an icon');
   // Featured playlist: back, play all, add.
-  assert.match(music, /<span>返回发现<\/span><\/button>\{!selectingSongs && <button className="music-app-primary" type="button" disabled=\{!featuredTracks\.length\} onClick=\{\(\) => playAll\(featuredTracks, `featured:\$\{featuredKey\}`\)\}>播放全部<\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/div>\}/);
+  assert.match(music, /<span>返回发现<\/span><\/button>\{!selectingSongs && <button className="music-app-primary" type="button" disabled=\{!featuredTracks\.length\} onClick=\{\(\) => playAll\(featuredTracks, `featured:\$\{featuredKey\}`\)\}><MusicIcon name="play" \/><span>播放全部<\/span><\/button>\}\{!selectingSongs && batchDownloadTool\}\{songSelectionTools\}<\/div>\}/);
   assert.match(layout, /\.music-app-toolbar\.music-app-chart-toolbar \{\s*flex-direction: column;/);
   assert.match(layout, /\.music-app-shell \.music-app-toolbar \.music-app-icon-tool \{[^}]*width: 44px;/);
 });
